@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSK Master · しんちゃん · single target</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+        }
+        .header {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            font-size: 1.5em;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+        .stat-box {
+            background: #f8f9fa;
+            padding: 5px 15px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .target-area {
+            margin: 20px 0;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .audio-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: transform 0.1s;
+        }
+        .audio-btn:active {
+            transform: scale(0.95);
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .option-btn {
+            background: #fff;
+            border: 2px solid #2196F3;
+            color: #333;
+            padding: 15px;
+            font-size: 1.3em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-btn:hover {
+            background: #e3f2fd;
+        }
+        .option-btn.correct {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+        .option-btn.wrong {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+        .message {
+            height: 20px;
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        .lesson-select {
+            margin-bottom: 15px;
+            padding: 5px;
+            font-size: 1em;
+        }
+        /* Animasi */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .shake {
+            animation: shake 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        HSK Master · しんちゃん · single target<br>
+        <small>by lcnpalembang-08994477998👦🏼しんちゃん🐕シロ</small>
+    </div>
+    
+    <div style="font-size: 0.9em; color: #666; margin-bottom: 10px;">
+        ✩ single target ✩ hanya satu target dalam satu waktu
+    </div>
+
+    <select id="lessonSelect" class="lesson-select" onchange="changeLesson()">
+        <option value="all">Semua Lesson (Campur)</option>
+        <option value="1">Lesson 1</option>
+        <option value="2">Lesson 2</option>
+        <option value="3">Lesson 3</option>
+        <option value="4">Lesson 4</option>
+        <option value="5">Lesson 5</option>
+        <option value="6">Lesson 6</option>
+        <option value="7">Lesson 7</option>
+        <option value="8">Lesson 8</option>
+        <option value="9">Lesson 9</option>
+        <option value="10">Lesson 10</option>
+    </select>
+
+    <div class="stats">
+        <div class="stat-box">🏆 <span id="score">0</span> / 100</div>
+        <div class="stat-box">❤️❤️❤️ <span id="lives">3</span></div>
+        <div class="stat-box">⏳ <span id="timer">0</span></div>
+    </div>
+
+    <div class="target-area">
+        <button class="audio-btn" onclick="playCurrentAudio()">🎵 🔊 tekan untuk dengar target</button>
+        <div id="question-hanzi" style="font-size: 3em; font-weight: bold; color: #333; display:none;"></div>
+        <div id="feedback" class="message"></div>
+    </div>
+
+    <div class="options-grid" id="options-container">
+        <!-- Options will be generated here -->
+    </div>
+
+    <div style="margin-top: 20px; font-size: 0.8em; color: #888;">
+        ⚡ hanya satu target di layar · klik kata yang sesuai audio · salah/kejatuhan nyawa berkurang
+    </div>
+</div>
+
+<script>
+    // --- DATABASE KOSAKATA (LESSON 1 - 10) ---
+    const vocabularyDB = [
+        // Lesson 1
+        {l:1, h:"法律", p:"fǎlǜ", m:"hukum"}, {l:1, h:"俩", p:"liǎ", m:"berdua"}, {l:1, h:"印象", p:"yìnxiàng", m:"kesan"}, {l:1, h:"深", p:"shēn", m:"dalam"}, {l:1, h:"熟悉", p:"shúxī", m:"mengenal dengan baik"},
+        {l:1, h:"不仅", p:"bùjǐn", m:"tidak hanya"}, {l:1, h:"性格", p:"xìnggé", m:"kepribadian"}, {l:1, h:"开玩笑", p:"kāi wánxiào", m:"bercanda"}, {l:1, h:"从来", p:"cónglái", m:"sejak awal/selalu"}, {l:1, h:"最好", p:"zuìhǎo", m:"paling/lebih baik"},
+        {l:1, h:"共同", p:"gòngtóng", m:"bersama"}, {l:1, h:"适合", p:"shìhé", m:"cocok"}, {l:1, h:"幸福", p:"xìngfú", m:"bahagia"}, {l:1, h:"生活", p:"shēnghuó", m:"kehidupan"}, {l:1, h:"刚", p:"gāng", m:"baru saja"},
+        {l:1, h:"浪漫", p:"làngmàn", m:"romantis"}, {l:1, h:"够", p:"gòu", m:"cukup"}, {l:1, h:"缺点", p:"quēdiǎn", m:"kekurangan"}, {l:1, h:"接受", p:"jiēshòu", m:"menerima"}, {l:1, h:"羡慕", p:"xiànmù", m:"mengagumi/iri"},
+        {l:1, h:"爱情", p:"àiqíng", m:"percintaan"}, {l:1, h:"星星", p:"xīngxing", m:"bintang"}, {l:1, h:"即使", p:"jíshǐ", m:"sekalipun"}, {l:1, h:"加班", p:"jiābān", m:"lembur"}, {l:1, h:"亮", p:"liàng", m:"terang"},
+        {l:1, h:"感动", p:"gǎndòng", m:"tergugah/tersentuh"}, {l:1, h:"自然", p:"zìrán", m:"alami"}, {l:1, h:"原因", p:"yuányīn", m:"alasan/sebab"}, {l:1, h:"互相", p:"hùxiāng", m:"saling"}, {l:1, h:"吸引", p:"xīyǐn", m:"menarik"},
+        {l:1, h:"幽默", p:"yōumò", m:"humoris"}, {l:1, h:"脾气", p:"píqì", m:"tempramen/sifat"},
+        // Lesson 2
+        {l:2, h:"适应", p:"shìyìng", m:"beradaptasi"}, {l:2, h:"交", p:"jiāo", m:"menjalin"}, {l:2, h:"平时", p:"píngshí", m:"biasanya"}, {l:2, h:"逛", p:"guàng", m:"jalan-jalan"}, {l:2, h:"短信", p:"duǎnxìn", m:"pesan singkat"},
+        {l:2, h:"正好", p:"zhènghǎo", m:"lebih baik"}, {l:2, h:"聚会", p:"jùhuì", m:"berkumpul"}, {l:2, h:"联系", p:"liánxì", m:"menghubungi"}, {l:2, h:"差不多", p:"chàbùduō", m:"hampir"}, {l:2, h:"专门", p:"zhuānmén", m:"khusus"},
+        {l:2, h:"毕业", p:"bìyè", m:"lulus/tamat"}, {l:2, h:"麻烦", p:"máfán", m:"merepotkan"}, {l:2, h:"好像", p:"hǎoxiàng", m:"seperti/seolah-olah"}, {l:2, h:"重新", p:"chóngxīn", m:"sekali lagi/mulai baru"}, {l:2, h:"尽管", p:"jǐnguǎn", m:"meskipun"},
+        {l:2, h:"真正", p:"zhēnzhèng", m:"benar2/sungguh2"}, {l:2, h:"友谊", p:"yǒuyì", m:"persahabatan"}, {l:2, h:"丰富", p:"fēngfù", m:"kaya/memperkaya"}, {l:2, h:"无聊", p:"wúliáo", m:"bosan"}, {l:2, h:"讨厌", p:"tǎoyàn", m:"jengkel"},
+        {l:2, h:"却", p:"què", m:"namun/tapi"}, {l:2, h:"周围", p:"zhōuwéi", m:"sekeliling"}, {l:2, h:"交流", p:"jiāoliú", m:"berkomunikasi"}, {l:2, h:"理解", p:"lǐjiě", m:"memahami"}, {l:2, h:"镜子", p:"jìngzi", m:"cermin/kaca"},
+        {l:2, h:"而", p:"ér", m:"tapi"}, {l:2, h:"当", p:"dāng", m:"saat/menjadi"}, {l:2, h:"困难", p:"kùnnán", m:"kesulitan"}, {l:2, h:"及时", p:"jíshí", m:"segera/secepat mungkin"}, {l:2, h:"陪", p:"péi", m:"menemani"},
+        // Lesson 3
+        {l:3, h:"挺", p:"tǐng", m:"cukup"}, {l:3, h:"紧张", p:"jǐnzhāng", m:"jinzhang"}, {l:3, h:"信心", p:"xìnxīn", m:"percaya diri"}, {l:3, h:"能力", p:"nénglì", m:"kemampuan"}, {l:3, h:"招聘", p:"zhāopìn", m:"merekrut"},
+        {l:3, h:"提供", p:"tígōng", m:"menyediakan"}, {l:3, h:"负责", p:"fùzé", m:"bertanggung jawab"}, {l:3, h:"本来", p:"běnlái", m:"semula/awalnya"}, {l:3, h:"应聘", p:"yìngpìn", m:"mencari pekerjaan"}, {l:3, h:"材料", p:"cáiliào", m:"data/bahan"},
+        {l:3, h:"符合", p:"fúhé", m:"sesuai"}, {l:3, h:"通知", p:"tōngzhī", m:"menginformasikan"}, {l:3, h:"律师", p:"lǜshī", m:"pengacara"}, {l:3, h:"专业", p:"zhuānyè", m:"jurusan"}, {l:3, h:"另外", p:"lìngwài", m:"selain itu"},
+        {l:3, h:"收入", p:"shōurù", m:"pendapatan"}, {l:3, h:"咱们", p:"zánmen", m:"kita"}, {l:3, h:"安排", p:"ānpái", m:"mengatur"}, {l:3, h:"首先", p:"shǒuxiān", m:"pertama-tama"}, {l:3, h:"正式", p:"zhèngshì", m:"formal"},
+        {l:3, h:"留", p:"liú", m:"meninggalkan"}, {l:3, h:"其次", p:"qícì", m:"selanjutnya"}, {l:3, h:"诚实", p:"chéngshí", m:"jujur"}, {l:3, h:"改变", p:"gǎibiàn", m:"merubah"}, {l:3, h:"感觉", p:"gǎnjué", m:"merasa"},
+        {l:3, h:"判断", p:"pànduàn", m:"memutuskan"}, {l:3, h:"顾客", p:"gùkè", m:"pelanggan"}, {l:3, h:"准时", p:"zhǔnshí", m:"tepat waktu"}, {l:3, h:"不管", p:"bùguǎn", m:"biarpun"}, {l:3, h:"与", p:"yǔ", m:"dengan"}, {l:3, h:"约会", p:"yuēhuì", m:"membuat janji"},
+        // Lesson 4
+        {l:4, h:"提", p:"tí", m:"mengungkit"}, {l:4, h:"以为", p:"yǐwéi", m:"mengira"}, {l:4, h:"份", p:"fèn", m:"satuan u/pekerjaan"}, {l:4, h:"完全", p:"wánquán", m:"sepenuhnya"}, {l:4, h:"赚", p:"zhuàn", m:"untung/mencari penghasilan"},
+        {l:4, h:"调查", p:"diàochá", m:"penyelidikan"}, {l:4, h:"原来", p:"yuánlái", m:"ternyata/semula"}, {l:4, h:"计划", p:"jìhuà", m:"rencana"}, {l:4, h:"提前", p:"tíqián", m:"lebih awal"}, {l:4, h:"保证", p:"bǎozhèng", m:"menjamin"},
+        {l:4, h:"提醒", p:"tíxǐng", m:"mengungkit"}, {l:4, h:"乱", p:"luàn", m:"kacau/berantakan"}, {l:4, h:"生意", p:"shēngyì", m:"bisnis/usaha"}, {l:4, h:"谈", p:"tán", m:"membicarakan"}, {l:4, h:"并", p:"bìng", m:"penakanan negatif"},
+        {l:4, h:"积累", p:"jīlěi", m:"memupuk/mengumpulkan"}, {l:4, h:"经验", p:"jīngyàn", m:"pengalaman"}, {l:4, h:"一切", p:"yīqiè", m:"semua"}, {l:4, h:"按照", p:"ànzhào", m:"berdasarkan"}, {l:4, h:"成功", p:"chénggōng", m:"sukses"},
+        {l:4, h:"顺利", p:"shùnlì", m:"lancar"}, {l:4, h:"感谢", p:"gǎnxiè", m:"berterimakasih"}, {l:4, h:"消息", p:"xiāoxī", m:"berita/info"}, {l:4, h:"按时", p:"ànshí", m:"tepat waktu"}, {l:4, h:"奖金", p:"jiǎngjīn", m:"bonus/penghargaan"},
+        {l:4, h:"工资", p:"gōngzī", m:"gaji"}, {l:4, h:"方法", p:"fāngfǎ", m:"cara"}, {l:4, h:"知识", p:"zhīshí", m:"pengetahuan"}, {l:4, h:"不得不", p:"bùdébù", m:"mau tidak mau"}, {l:4, h:"甚至", p:"shènzhì", m:"bahkan"}, {l:4, h:"责任", p:"zérèn", m:"tugas/tanggung jawab"},
+        // Lesson 5
+        {l:5, h:"家具", p:"jiājù", m:"perabot rumah tangga"}, {l:5, h:"沙发", p:"shāfā", m:"sofa"}, {l:5, h:"打折", p:"dǎzhé", m:"diskon"}, {l:5, h:"价格", p:"jiàgé", m:"harga"}, {l:5, h:"质量", p:"zhìliàng", m:"kualitas"},
+        {l:5, h:"肯定", p:"kěndìng", m:"pasti"}, {l:5, h:"流行", p:"liúxíng", m:"populer"}, {l:5, h:"顺便", p:"shùnbiàn", m:"sekalian"}, {l:5, h:"台", p:"tái", m:"satuan u/seperangkat"}, {l:5, h:"光", p:"guāng", m:"hanya/cahaya"},
+        {l:5, h:"实在", p:"shízài", m:"benar-benar"}, {l:5, h:"制冷", p:"zhìlěng", m:"pendingin"}, {l:5, h:"效果", p:"xiàoguǒ", m:"efek/hasil"}, {l:5, h:"现金", p:"xiànjīn", m:"uang tunai"}, {l:5, h:"邀请", p:"yāoqǐng", m:"mengundang"},
+        {l:5, h:"葡萄", p:"pútáo", m:"anggur"}, {l:5, h:"艺术", p:"yìshù", m:"seni"}, {l:5, h:"广告", p:"guǎnggào", m:"iklan"}, {l:5, h:"味道", p:"wèidào", m:"aroma/rasa"}, {l:5, h:"优点", p:"yōudiǎn", m:"kelebihan"},
+        {l:5, h:"实际", p:"shíjì", m:"kenyataan"}, {l:5, h:"考虑", p:"kǎolǜ", m:"mempertimbangkan"}, {l:5, h:"标准", p:"biāozhǔn", m:"standar"}, {l:5, h:"样子", p:"yàngzi", m:"rupa"}, {l:5, h:"年龄", p:"niánlíng", m:"usia"},
+        {l:5, h:"浪费", p:"làngfèi", m:"pemborosan"}, {l:5, h:"购物", p:"gòuwù", m:"berbelanja"}, {l:5, h:"尤其", p:"yóuqí", m:"terutama"}, {l:5, h:"受到", p:"shòudào", m:"menerima"}, {l:5, h:"任何", p:"rènhé", m:"apapun"}, {l:5, h:"寄", p:"jì", m:"mengirim"},
+        // Lesson 6
+        {l:6, h:"果子", p:"guǒzi", m:"buah"}, {l:6, h:"服务员", p:"fúwùyuán", m:"pelayan"}, {l:6, h:"袜子", p:"wàzi", m:"kaos kaki"}, {l:6, h:"打扰", p:"dǎrǎo", m:"mengganggu"}, {l:6, h:"竟然", p:"jìngrán", m:"diluar dugaan"},
+        {l:6, h:"西红柿", p:"xīhóngshì", m:"tomat"}, {l:6, h:"百分之", p:"bǎifēnzhī", m:"persen"}, {l:6, h:"倍", p:"bèi", m:"kali lipat"}, {l:6, h:"皮肤", p:"pífū", m:"kulit"}, {l:6, h:"好处", p:"hǎochù", m:"manfaat"},
+        {l:6, h:"尝", p:"cháng", m:"cicip/mencicipi"}, {l:6, h:"轻", p:"qīng", m:"ringan"}, {l:6, h:"方面", p:"fāngmiàn", m:"aspek/sisi"}, {l:6, h:"值得", p:"zhídé", m:"layak/pantas"}, {l:6, h:"活动", p:"huódòng", m:"kegiatan"},
+        {l:6, h:"内", p:"nèi", m:"dalam"}, {l:6, h:"免费", p:"miǎnfèi", m:"gratis"}, {l:6, h:"修理", p:"xiūlǐ", m:"memperbaiki"}, {l:6, h:"支持", p:"zhīchí", m:"mendukung"}, {l:6, h:"举行", p:"jǔxíng", m:"mengadakan"},
+        {l:6, h:"满", p:"mǎn", m:"penuh"}, {l:6, h:"其中", p:"qízhōng", m:"diantaranya"}, {l:6, h:"小说", p:"xiǎoshuō", m:"novel"}, {l:6, h:"会员卡", p:"huìyuánkǎ", m:"kartu anggota"}, {l:6, h:"所有", p:"suǒyǒu", m:"semua"},
+        {l:6, h:"获得", p:"huòdé", m:"memperoleh"}, {l:6, h:"情况", p:"qíngkuàng", m:"keadaan/kondisi"}, {l:6, h:"例如", p:"lìrú", m:"contoh"}, {l:6, h:"举办", p:"jǔbàn", m:"melaksanakan"}, {l:6, h:"各", p:"gè", m:"berbagai"}, {l:6, h:"降低", p:"jiàngdī", m:"menurunkan"},
+        // Lesson 7
+        {l:7, h:"流血", p:"liúxuè", m:"berdarah"}, {l:7, h:"擦", p:"cā", m:"mengelap"}, {l:7, h:"气候", p:"qìhòu", m:"iklim"}, {l:7, h:"估计", p:"gūjì", m:"prakiraan"}, {l:7, h:"咳嗽", p:"késòu", m:"batuk"},
+        {l:7, h:"严重", p:"yánzhòng", m:"parah"}, {l:7, h:"窗户", p:"chuānghù", m:"jendela"}, {l:7, h:"空气", p:"kōngqì", m:"udara"}, {l:7, h:"抽烟", p:"chōuyān", m:"merokok"}, {l:7, h:"动作", p:"dòngzuò", m:"gerakan"},
+        {l:7, h:"帅", p:"shuài", m:"ganteng"}, {l:7, h:"出现", p:"chūxiàn", m:"muncul/keluar"}, {l:7, h:"后悔", p:"hòuhuǐ", m:"menyesal"}, {l:7, h:"来不及", p:"láibùjí", m:"tidak sempat"}, {l:7, h:"反对", p:"fǎnduì", m:"menentang"},
+        {l:7, h:"大夫", p:"dàifu", m:"dokter/tabib"}, {l:7, h:"植物", p:"zhíwù", m:"tanaman"}, {l:7, h:"研究", p:"yánjiū", m:"menganalisis"}, {l:7, h:"超过", p:"chāoguò", m:"melampaui"}, {l:7, h:"散步", p:"sànbù", m:"jalan santai"},
+        {l:7, h:"之", p:"zhī", m:"kata penghubung"}, {l:7, h:"精神", p:"jīngshén", m:"semangat"}, {l:7, h:"教授", p:"jiàoshòu", m:"profesor"}, {l:7, h:"数字", p:"shùzì", m:"angka/bilangan"}, {l:7, h:"说明", p:"shuōmíng", m:"petunjuk/menerangkan"},
+        {l:7, h:"要是", p:"yàoshì", m:"jika"}, {l:7, h:"既", p:"jì", m:"(keduanya)"}, {l:7, h:"减肥", p:"jiǎnféi", m:"diet"}, {l:7, h:"辛苦", p:"xīnkǔ", m:"susah dan menderita"}, {l:7, h:"肚子", p:"dùzi", m:"perut"}, {l:7, h:"感情", p:"gǎnqíng", m:"perasaan"},
+        {l:7, h:"烦恼", p:"fánnǎo", m:"kekhawatiran"}, {l:7, h:"掉", p:"diào", m:"jatuh/mengikuti verb"},
+        // Lesson 8
+        {l:8, h:"巧克力", p:"qiǎokèlì", m:"cokelat"}, {l:8, h:"亲戚", p:"qīnqī", m:"sanak saudara"}, {l:8, h:"伤心", p:"shāngxīn", m:"sedih"}, {l:8, h:"使", p:"shǐ", m:"membuat"}, {l:8, h:"心情", p:"xīnqíng", m:"suasana hati"},
+        {l:8, h:"愉快", p:"yúkuài", m:"bahagia"}, {l:8, h:"景色", p:"jǐngsè", m:"pemandangan"}, {l:8, h:"放松", p:"fàngsōng", m:"rileks"}, {l:8, h:"压力", p:"yālì", m:"tekanan"}, {l:8, h:"回忆", p:"huíyì", m:"mengenang kembali"},
+        {l:8, h:"发生", p:"fāshēng", m:"terjadi"}, {l:8, h:"成为", p:"chéngwéi", m:"menjadi"}, {l:8, h:"只要", p:"zhǐyào", m:"asalkan"}, {l:8, h:"师傅", p:"shīfù", m:"ahli/guru"}, {l:8, h:"大使馆", p:"dàshǐguǎn", m:"kedutaan"},
+        {l:8, h:"堵车", p:"dǔchē", m:"macet"}, {l:8, h:"距离", p:"jùlí", m:"jarak"}, {l:8, h:"耐心", p:"nàixīn", m:"sabar"}, {l:8, h:"生命", p:"shēngmìng", m:"nyawa/kehidupan"}, {l:8, h:"缺少", p:"quēshǎo", m:"kurang"},
+        {l:8, h:"到处", p:"dàochù", m:"dimana-mana"}, {l:8, h:"态度", p:"tàidù", m:"sikap"}, {l:8, h:"因此", p:"yīncǐ", m:"oleh karenanya"}, {l:8, h:"科学", p:"kēxué", m:"ilmu pengetahuan"}, {l:8, h:"证明", p:"zhèngmíng", m:"membuktikan"},
+        {l:8, h:"往往", p:"wǎngwǎng", m:"selalu"}, {l:8, h:"阳光", p:"yángguāng", m:"optimis/cahaya matahari"}, {l:8, h:"积极", p:"jījí", m:"aktif/positif"}, {l:8, h:"特点", p:"tèdiǎn", m:"kelebihan/karakteristik"},
+        // Lesson 9
+        {l:9, h:"饼干", p:"bǐnggān", m:"biskuit"}, {l:9, h:"难道", p:"nándào", m:"pertanyaan retorik"}, {l:9, h:"得", p:"děi", m:"harus"}, {l:9, h:"坚持", p:"jiānchí", m:"bertekad"}, {l:9, h:"放弃", p:"fàngqì", m:"menyerah"},
+        {l:9, h:"主意", p:"zhǔyì", m:"ide/pendapat"}, {l:9, h:"网球", p:"wǎngqiú", m:"tenis"}, {l:9, h:"国际", p:"guójì", m:"internasional"}, {l:9, h:"轻松", p:"qīngsōng", m:"santai"}, {l:9, h:"赢", p:"yíng", m:"menang"},
+        {l:9, h:"随便", p:"suíbiàn", m:"sembarangan"}, {l:9, h:"汗", p:"hàn", m:"keringat"}, {l:9, h:"通过", p:"tōngguò", m:"melewati/lulus"}, {l:9, h:"篇", p:"piān", m:"satuan artikel"}, {l:9, h:"作家", p:"zuòjiā", m:"penulis"},
+        {l:9, h:"当时", p:"dāngshí", m:"saat itu"}, {l:9, h:"可是", p:"kěshì", m:"tetapi"}, {l:9, h:"正确", p:"zhèngquè", m:"tepat"}, {l:9, h:"理想", p:"lǐxiǎng", m:"cita-cita"}, {l:9, h:"勇敢", p:"yǒnggǎn", m:"berani"},
+        {l:9, h:"结果", p:"jiéguǒ", m:"hasil"}, {l:9, h:"失败", p:"shībài", m:"gagal"}, {l:9, h:"过程", p:"guòchéng", m:"proses"}, {l:9, h:"至少", p:"zhìshǎo", m:"paling tidak"}, {l:9, h:"总结", p:"zǒngjié", m:"kesimpulan"},
+        {l:9, h:"取", p:"qǔ", m:"mengambil"}, {l:9, h:"经历", p:"jīnglì", m:"pengalaman"}, {l:9, h:"许多", p:"xǔduō", m:"banyak"}, {l:9, h:"区别", p:"qūbié", m:"perbedaan"}, {l:9, h:"暂时", p:"zànshí", m:"sementara"}, {l:9, h:"面对", p:"miànduì", m:"menghadapi"},
+        // Lesson 10
+        {l:10, h:"礼拜天", p:"lǐbàitiān", m:"hari Minggu"}, {l:10, h:"空儿", p:"kòngr", m:"waktu luang"}, {l:10, h:"母亲", p:"mǔqīn", m:"ibu"}, {l:10, h:"不过", p:"bùguò", m:"tapi"}, {l:10, h:"永远", p:"yǒngyuǎn", m:"selamanya"},
+        {l:10, h:"方向", p:"fāngxiàng", m:"arah"}, {l:10, h:"优秀", p:"yōuxiù", m:"terbaik"}, {l:10, h:"硕士", p:"shuòshì", m:"master,S2"}, {l:10, h:"翻译", p:"fānyì", m:"terjemah"}, {l:10, h:"确实", p:"quèshí", m:"benar-benar"},
+        {l:10, h:"兴奋", p:"xīngfèn", m:"antusias/gembira"}, {l:10, h:"拉", p:"lā", m:"tarik/menarik"}, {l:10, h:"建议", p:"jiànyì", m:"saran/pendapat"}, {l:10, h:"职业", p:"zhíyè", m:"pekerjaan"}, {l:10, h:"关键", p:"guānjiàn", m:"kunci/utama"},
+        {l:10, h:"将来", p:"jiānglái", m:"kelak/kedepannya"}, {l:10, h:"发展", p:"fāzhǎn", m:"berkembang"}, {l:10, h:"躺", p:"tǎng", m:"berbaring"}, {l:10, h:"困", p:"kùn", m:"mengantuk"}, {l:10, h:"经济", p:"jīngjì", m:"ekonomi"},
+        {l:10, h:"条件", p:"tiáojiàn", m:"syarat"}, {l:10, h:"富", p:"fù", m:"kaya"}, {l:10, h:"穷", p:"qióng", m:"miskin"}, {l:10, h:"等", p:"děng", m:"dan lain2"}, {l:10, h:"由于", p:"yóuyú", m:"karena/sejak"},
+        {l:10, h:"比如", p:"bǐrú", m:"contoh"}, {l:10, h:"橡皮", p:"xiàngpí", m:"penghapus"}, {l:10, h:"糖", p:"táng", m:"gula/permen"}, {l:10, h:"低", p:"dī", m:"rendah"}, {l:10, h:"答案", p:"dá'àn", m:"jawaban"}
+    ];
+
+    // --- GAME STATE ---
+    let currentLesson = 'all';
+    let activeVocab = [];
+    let currentTarget = null;
+    let score = 0;
+    let lives = 3;
+    let timer = 0;
+    let timerInterval = null;
+    let isGameActive = false;
+
+    // --- INITIALIZATION ---
+    function init() {
+        changeLesson();
+        startGame();
+    }
+
+    function changeLesson() {
+        const select = document.getElementById('lessonSelect');
+        currentLesson = select.value;
+        
+        if (currentLesson === 'all') {
+            activeVocab = vocabularyDB;
+        } else {
+            activeVocab = vocabularyDB.filter(item => item.l == currentLesson);
+        }
+        
+        // Reset game when lesson changes
+        score = 0;
+        lives = 3;
+        timer = 0;
+        updateStats();
+        if(isGameActive) nextQuestion();
+    }
+
+    function startGame() {
+        isGameActive = true;
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timer++;
+            document.getElementById('timer').innerText = timer;
+        }, 1000);
+        nextQuestion();
+    }
+
+    function updateStats() {
+        document.getElementById('score').innerText = score;
+        document.getElementById('lives').innerText = "❤️".repeat(lives);
+        document.getElementById('timer').innerText = timer;
+    }
+
+    function playCurrentAudio() {
+        if (!currentTarget) return;
+        speak(currentTarget.h);
+    }
+
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-CN'; // Chinese
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("Browser Anda tidak mendukung audio.");
+        }
+    }
+
+    function nextQuestion() {
+        if (lives <= 0) {
+            endGame();
+            return;
+        }
+        if (score >= 100) {
+            endGame(true);
+            return;
+        }
+
+        // Pick random target
+        const randomIndex = Math.floor(Math.random() * activeVocab.length);
+        currentTarget = activeVocab[randomIndex];
+
+        // Generate Options (1 correct + 3 wrong)
+        let options = [currentTarget];
+        while (options.length < 4) {
+            let wrong = activeVocab[Math.floor(Math.random() * activeVocab.length)];
+            if (!options.includes(wrong)) {
+                options.push(wrong);
+            }
+        }
+
+        // Shuffle Options
+        options.sort(() => Math.random() - 0.5);
+
+        // Render UI
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        document.getElementById('question-hanzi').style.display = 'none'; // Hide hanzi, rely on audio
+        document.getElementById('feedback').innerText = "Dengarkan audio lalu klik kata yang benar!";
+
+        // Auto play audio after short delay
+        setTimeout(() => {
+            if(isGameActive) playCurrentAudio();
+        }, 500);
+
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt.h;
+            btn.onclick = () => checkAnswer(opt, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, btnElement) {
+        if (!isGameActive) return;
+        
+        // Disable all buttons temporarily
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if (selected.h === currentTarget.h) {
+            // Correct
+            btnElement.classList.add('correct');
+            score++;
+            document.getElementById('feedback').innerText = "Benar! ✅";
+            document.getElementById('feedback').style.color = "green";
+            setTimeout(nextQuestion, 1000);
+        } else {
+            // Wrong
+            btnElement.classList.add('wrong');
+            btnElement.classList.add('shake');
+            lives--;
+            document.getElementById('feedback').innerText = `Salah! ❌ Jawabannya: ${currentTarget.h} (${currentTarget.p})`;
+            document.getElementById('feedback').style.color = "red";
+            
+            // Highlight correct one
+            allBtns.forEach(b => {
+                if (b.innerText === currentTarget.h) b.classList.add('correct');
+            });
+
+            updateStats();
+            setTimeout(nextQuestion, 1500);
+        }
+        updateStats();
+    }
+
+    function endGame(win = false) {
+        isGameActive = false;
+        clearInterval(timerInterval);
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        document.getElementById('question-hanzi').style.display = 'none';
+        
+        let msg = win ? "🎉 SELAMAT! Anda mencapai 100 poin!" : "💀 GAME OVER! Nyawa habis.";
+        document.getElementById('feedback').innerText = msg;
+        document.getElementById('feedback').style.color = win ? "green" : "red";
+        
+        const restartBtn = document.createElement('button');
+        restartBtn.className = 'audio-btn';
+        restartBtn.innerText = "🔄 Main Lagi";
+        restartBtn.onclick = () => {
+            score = 0;
+            lives = 3;
+            timer = 0;
+            updateStats();
+            startGame();
+        };
+        container.appendChild(restartBtn);
+    }
+
+    // Start on load
+    window.onload = init;
+
+</script>
+
+</body>
+</html>
